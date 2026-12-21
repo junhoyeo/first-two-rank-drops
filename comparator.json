@@ -1,0 +1,27 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "ATG.first_rank_drop",
+    "ATG.rank_loss_bound",
+    "ATG.path_bound",
+    "ATG.first_rank_drop_iff",
+    "ATG.path_equality_iff",
+    "ATG.determinant_equality_iff",
+    "ATG.path_rigidity_real",
+    "ATG.signedPaths_iff",
+    "ATG.second_rank_bound",
+    "ATG.second_rank_paths_iff",
+    "ATG.second_rank_drop",
+    "ATG.six_exact",
+    "ATG.first_error_isLeast",
+    "ATG.small_limit",
+    "ATG.small_rate_capped",
+    "ATG.small_two_rate"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

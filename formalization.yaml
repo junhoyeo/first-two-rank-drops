@@ -1,0 +1,149 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: v0.4
+
+project:
+  name: The First Two Rank Drops under a Norm Error and a Divisible Error
+  description: >-
+    In the two-error matrix model of arithmetic tensor geometry, let E_k be the
+    least absolute Frobenius distance from Z − 2^q K to the n by n identity,
+    with 2^b Z and K integral and real rank(Z) ≤ n − k. For positive integers
+    b and q put d = 2^b and t = ceil(q/b). For k = 1, 2 with k ≤ n, we prove
+    d² E_k² ≥ k min(t,d²), with equality exactly when n ≥ k(t+1) or t ≥ d².
+    For arbitrary rank loss k the scaled squared error is at least kt when
+    the decoded matrix is nonsingular. Equality residuals are exactly k
+    vertex-disjoint signed paths of length t. We give equality criteria for
+    the general capped bounds and show that E_2 = 1/2 at n = 6, b = 2, q = 3.
+    For fixed n ≥ 1 and integer r ≥ 0 with q = b(n−1)+r, E_1 tends to
+    min(1, √n (2^(r/n) − 1)); we also bound the rate for its square.
+  authors: [Junho Yeo]
+  responsible_maintainers: [Junho Yeo]
+  license: MIT
+
+sources:
+  - title: The First Two Rank Drops under a Norm Error and a Divisible Error
+    authors: [Junho Yeo]
+    id: https://doi.org/10.5281/zenodo.25507291
+    type: paper
+    location: "Preprint v1.1, Theorems A–C, 9 and 10 and the example in Section 4"
+    relationship: formalizes
+    license: CC-BY-4.0
+    note: >-
+      The article and proof development were produced together. This repository
+      ports the accompanying formalization to Lean's module system. The selected
+      declarations concern the two-site matrix problem, not simultaneous cuts
+      or tensor rank for three or more sites.
+  - title: Arithmetic tensor geometry
+    authors: [OpenAI]
+    id: https://github.com/openai/math/tree/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026
+    type: paper
+    location: "11 December 2026 edition, Section 2"
+    relationship: background
+    note: Source of the two-error model and the determinant expansion.
+  - title: >-
+      The minimum flattening rank under a small error and a 2-adically divisible
+      error: exact values in an error window, the limiting law, and simultaneous
+      attainment across cuts
+    authors: [A. R. Pullagurla]
+    id: https://doi.org/10.5281/zenodo.25135691
+    type: paper
+    location: "Theorems 1 and 2, Section 3.2 and Corollary 3"
+    relationship: background
+    note: >-
+      Gives a rank formula on an error window. The compared bounds address
+      smaller errors as well, in the identity-matrix model.
+  - title: >-
+      Two-error ordinary tensor rank of Dₕ(n) and ⟨2, 2, 2⟩, composite-denominator
+      simultaneous cuts, Dedekind 𝒪_K Steinitz obstructions, and Ring-MPC /
+      modulo-ADC thresholds (computer-assisted)
+    authors: [A. R. Pullagurla]
+    id: https://doi.org/10.5281/zenodo.25181257
+    type: paper
+    location: Theorem 4b
+    relationship: background
+    note: >-
+      The block giving the path upper bound is adapted from this construction.
+      The lower bounds and characterization of all equality residuals require
+      further arguments. No priority claim is made for the construction.
+  - title: Arithmetic tensor geometry and the cost of sharing information
+    authors: [P. Feng]
+    id: https://arxiv.org/abs/2612.21913v1
+    type: paper
+    location: "Sections 4.2 and 4.3"
+    relationship: background
+    note: >-
+      The two-by-two example gives the short-path construction, and the
+      projection argument estimates the contribution from a kernel.
+
+related_formalizations:
+  - id: https://doi.org/10.5281/zenodo.25507291
+    relationship: builds-on
+    note: >-
+      The MIT-licensed Lean 4.34.1 code in the article’s
+      supplement is the basis of this port. Its original audit relates to
+      that archived code, not to the present build or a registry check.
+  - id: https://github.com/Hatakuwatsuki/lean-two-error-rank/tree/87c1bed5f1bc97c7a3e446f2c1b40e106a17e2b6
+    relationship: other
+    note: Related Lean rank bounds cited for comparison; not imported here.
+  - id: https://github.com/huangliangmengdie/two-error-rank-bounds/tree/3ae9e7e28a8e79adeea21da1dea2c2b0605bc261
+    relationship: other
+    note: >-
+      This preprint and formalization give related rank bounds; see Theorem 1
+      and the discussion of projection estimates in our article. Not imported.
+  - id: https://github.com/smithian/atg/blob/d3627dc4955962771de0aea29fcc85d95ea791c7/ATG/Tier3/TwoErrorMatrix.lean
+    relationship: other
+    note: Earlier Lean work on the two-error matrix model, not imported here.
+
+classification:
+  arxiv: [math.RA, math.CO]
+  msc2020: [15A03, 15A15, 15A45, 68V15]
+
+status:
+  scope: >-
+    The comparison selects the 16 declarations in comparator.json. The
+    independent Challenge repeats five definitions from the ATG library.
+    Its deliberate statement holes do not occur in the Solution import tree.
+    The finite recurrence, small-dimension search and two-square test also
+    occur in the library but are outside this comparison. When the paths
+    do not fit, the attainment criteria alone do not evaluate the remaining
+    minima. For k ≥ 3, behavior above unit error with singular decoded
+    matrix is not generally resolved. Novelty has not been established.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Quot.sound, Classical.choice]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6.3 Astra]
+      tool_setup: >-
+        AI agents developed and reviewed mathematical arguments, searched
+        the literature, wrote the Lean formalization and numerical checks,
+        and drafted and revised the manuscript.
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6.3 Astra]
+      tool_setup: >-
+        Agents prepared the module-system port, selected the comparison
+        statements and assembled the formalization metadata and preflight.
+  notes: >-
+    The paper was written primarily by AI. Junho Yeo directed the work and
+    takes responsibility for the manuscript. The numerical checks are not
+    premises of the formal proofs.
+
+fidelity:
+  divergences: >-
+    The first-loss limit and its general rate allow r = 0 as well as r > 0.
+    The proof of path rigidity uses a binary solution space, a selected
+    minor and Cramer's rule. The limit proof uses column perturbations in
+    place of Hermite reduction. A polynomial divided-difference identity
+    supplies the divisibilities in the second-loss argument. The comparison
+    concerns statements, not every argument in the text or historical claims.
+
+review:
+  status: unchecked
+  notes: >-
+    The author reports no direct human review or understanding of the
+    mathematical content. AI-assisted review and mechanical proof checks
+    are distinct from human review. No independent human verification,
+    peer review or Palomar registration is claimed.

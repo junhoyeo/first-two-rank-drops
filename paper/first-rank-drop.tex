@@ -1,0 +1,1370 @@
+% SPDX-FileCopyrightText: 2026 Junho Yeo
+% SPDX-License-Identifier: CC-BY-4.0
+% Self-contained source. Compile with pdflatex twice (or use Tectonic).
+\documentclass[11pt,letterpaper]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[letterpaper,margin=1.15in]{geometry}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black,bookmarksnumbered=true]{hyperref}
+\hypersetup{pdftitle={The First Two Rank Drops under a Norm Error and a Divisible Error},pdfauthor={Junho Yeo},pdfsubject={Arithmetic tensor geometry, dyadic matrix approximation and rank; preprint v1.1},pdfkeywords={arithmetic tensor geometry, low-rank approximation, dyadic matrices, Frobenius norm, determinant divisibility, Lean 4}}
+
+\setlength{\emergencystretch}{1.8em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{principal}{Theorem}
+\renewcommand{\theprincipal}{\Alph{principal}}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\ceil}[1]{\left\lceil#1\right\rceil}
+\DeclareMathOperator{\rank}{rank}
+\newcommand{\clink}[2]{\href{https://arxiv.org/abs/#1}{#2}}
+\newcommand{\dlink}[2]{\href{https://doi.org/#1}{#2}}
+
+\begin{document}
+
+\title[The first two rank drops under two errors]{The First Two Rank Drops under a Norm Error\\ and a Divisible Error}
+\author{Junho Yeo}
+\address{Independent Researcher}
+\email{\href{mailto:i@junho.io}{i@junho.io}}
+\urladdr{\url{https://orcid.org/0009-0005-7827-6941}}
+\subjclass[2020]{Primary 15A03; Secondary 15A15, 15A45, 68V15}
+\keywords{Arithmetic tensor geometry, low-rank approximation, dyadic matrices, Frobenius norm, determinant divisibility, Lean 4}
+\date{22 December 2026}
+\thanks{Preprint, v1.1. Copyright 2026 Junho Yeo. Article:
+\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
+Original code: \href{https://opensource.org/license/mit}{MIT}}
+
+\begin{abstract}
+We determine the least Frobenius error required to reduce the rank
+of the identity matrix by one or two in the two-error model of
+arithmetic tensor geometry introduced by OpenAI.
+For positive integers $b,q$ and $1\le k\le n$, let $E_k$ be the
+minimum of $\lVert Z-2^qK-I_n\rVert_F$ over $n\times n$ matrices
+$Z$ and $K$ such that $2^bZ$ and $K$ are integral and
+$\operatorname{rank} Z\le n-k$. Put $t=\lceil q/b\rceil$.
+For $k=1,2$ we prove that $4^b E_k^2\ge k\min\{t,4^b\}$, with
+equality if and only if $n\ge k(t+1)$ or $t\ge4^b$.
+For arbitrary $k$, if $Z-2^qK$ is nonsingular, the squared error is
+at least $kt/4^b$. Equality holds precisely when the scaled residual
+$2^b(Z-2^qK-I_n)$ consists of $k$ vertex-disjoint signed paths of
+length $t$. We give an exact finite recurrence for $E_k$ in every
+dimension and determine the limit of $E_1$ as $b$ tends to infinity
+with $n$ and $q-b(n-1)>0$ fixed. The main results are formalized in
+Lean~4.
+\end{abstract}
+\maketitle
+
+\section{The first loss of rank}
+
+The Frobenius distance from the identity to the singular matrices is
+one. Indeed, a unit kernel vector witnesses a distance of at least one,
+and deleting a diagonal entry attains it. This changes if one measures
+rank before subtracting multiples of a fixed integer and distance
+afterwards. Consider the transpose of the block in \cite[Theorem~4b]{pull2}:
+\[
+ Z=\begin{pmatrix}
+ 1&-1/4&0\\ 0&1&-1/4\\ -16&0&1
+ \end{pmatrix},
+ \qquad
+ B=\begin{pmatrix}
+ 1&-1/4&0\\ 0&1&-1/4\\ 0&0&1
+ \end{pmatrix}.
+\]
+The vector $(1,4,16)^{\mathsf T}$ lies in the kernel of $Z$.
+Removing the multiple of $16$ in the lower left corner gives $B$,
+whose distance from the identity is $\sqrt{2}/4$. We show that even
+with arbitrarily many additional coordinates and arbitrary multiples
+of $16$ in every entry, no singular matrix on the quarter grid does better.
+
+For positive integers $n,b,q$, write $d=2^b$ and $M=2^q$.
+We take ranks over $\R$ and require $Z$ to have entries in $d^{-1}\Z$.
+For an arbitrary $K\in\Z^{n\times n}$ set $B=Z-MK$. We measure
+the \emph{absolute} error $\norm{B-I_n}_F$, where
+$\norm{U}_F^2=\sum_{i,j}U_{ij}^2$. Define
+\begin{equation}\label{eq:model}
+ E_k(n;b,q)=
+ \min_{\substack{dZ,\,K\in\Z^{n\times n}\\ \rank Z\le n-k}}
+       \norm{Z-MK-I_n}_F,\qquad 1\le k\le n .
+\end{equation}
+The minimum exists: the zero matrix is feasible, and the squared
+errors are nonnegative integer multiples of $d^{-2}$.
+The rank restriction is on $Z$ alone.
+
+\begin{principal}\label{thm:first}
+Put $t=\lceil q/b\rceil$. If $n\ge t+1$, then
+\[
+ E_1(n;b,q)=\min\{1,\sqrt t/d\}.
+\]
+\end{principal}
+
+\begin{principal}\label{thm:all}
+For every $1\le k\le n$,
+\[
+ E_k(n;b,q)\ \ge\ \min\{1,\sqrt{\lceil kq/b\rceil}/d\}.
+\]
+\end{principal}
+
+The proof of Theorem~\ref{thm:all} uses the error in each row to bound a determinant.
+Below unit error we obtain a nonzero multiple of $2^{kq}$ of absolute
+value less than $2d^m$, where $m$ is the squared error in grid units.
+The next result distinguishes rounding the cost of each lost direction from rounding
+their total cost. Write
+\[
+  F_k=d^2 E_k(n;b,q)^2,\qquad A=d(B-I_n),\qquad
+  m=\sum_{i,j} A_{ij}^2,\qquad N=dM .
+\]
+A signed path of length $t$ means $t$ entries of $A$, each $1$ or
+$-1$, in the positions $(i_0,i_1),\ldots,(i_{t-1},i_t)$ for distinct
+$i_0,\ldots,i_t$.
+
+\begin{principal}\label{thm:paths}
+For any feasible pair with $B$ nonsingular one has $m\ge kt$.
+The attainable error matrices with $B$ nonsingular and $m=kt$
+are precisely the unions of $k$ vertex-disjoint signed paths of length
+$t$, with zero entries elsewhere. In general,
+\[
+ F_k\ge\min\{d^2,kt\}.
+\]
+For $k=1$ equality holds exactly when $t\ge d^2$ or $n\ge t+1$.
+For $k\ge2$ equality holds exactly when $kt\le d^2$ and
+$n\ge k(t+1)$. Equality in Theorem~\ref{thm:all} for $k\ge2$
+holds if and only if these two conditions hold and
+$\lceil kq/b\rceil=kt$.
+\end{principal}
+
+For example, $n=6$, $b=2$, $q=3$ give $F_2=4$, whereas
+Theorem~\ref{thm:all} gives only $F_2\ge3$. We give a second,
+short proof of this example, valid for an entire range of precisions,
+in Section~\ref{sec:levels}. For $n\le t$ we give a finite
+characterization, an explicit two-square test in dimension two and
+a sharp limit in Section~\ref{sec:small}. For the second loss, Theorem~\ref{thm:second} in
+Section~\ref{sec:two-loss} gives the sharper bound
+$F_2\ge2\min\{t,d^2\}$, with equality exactly when
+$n\ge2(t+1)$ or $t\ge d^2$. This covers also singular corrected matrices.
+Section~\ref{sec:frames} gives an exact finite recurrence for every
+$n,b,q,k$, including the cases where our bounds do not match.
+
+\subsection*{Earlier results and the converse question}
+The model \eqref{eq:model} is the identity case of the two-error
+flattening problem in \cite[Theorem~2.1]{atg}. For comparison, let
+$R(\epsilon)$ denote the minimum raw rank at relative error at most
+$\epsilon$. Then
+\[
+ R(\epsilon)\le n-k\quad\Longleftrightarrow\quad
+ E_k(n;b,q)\le\sqrt n\,\epsilon .
+\]
+For $\epsilon<1/\sqrt n$ the corrected matrix is invertible, and the
+full-size determinant estimate in the proof of \cite[Theorem~2.1]{atg}
+gives
+\begin{equation}\label{eq:old}
+ 2^{q(n-R)-bR}\le|\det B|\le(1+\epsilon)^n,\qquad
+ R\ge\frac{n(q-\log_2(1+\epsilon))}{b+q}
+\end{equation}
+for a minimizing pair, with $R=R(\epsilon)$. See also
+\cite[Section~4.3]{feng}, \cite[Theorem~1]{huang} and the Lean
+developments \cite{hata,smith}. In particular, the projection argument
+of \cite{feng,huang} accounts for the error spent on the kernel when
+$B$ loses rank. For $q\le b$ and $n\ge2$, the first threshold follows
+from the two-by-two example in \cite[Section~4.2]{feng} at exponent
+$b$ and the observation that zero error forces full rank modulo two.
+
+Put $g=\gcd(b,q)$ and $U_0=\min\{1/\sqrt n,2^{g/n}-1\}$.
+Pullagurla \cite[Theorems~1 and 2]{pull} determines the rank
+\[
+ R(\epsilon)=\ceil{nq/(b+q)}
+ \quad\text{for}\quad (4^g-1)^{-1/2}\le\epsilon<U_0
+\]
+and gives a limiting law when $n,q$ grow. The lower bound on rank
+holds for all $0\le\epsilon<U_0$: a positive exponent on the left of
+\eqref{eq:old} would be at least $g$. The relative threshold in
+Theorem~\ref{thm:first} lies below the left endpoint, since its square
+is at most $t/(nd^2)<1/d^2\le4^{-g}$.
+
+A closer comparison is with Pullagurla's subsequent
+\cite[Theorem~4b]{pull2}. For $q=(p-1)b$ and $c=\lfloor n/p\rfloor$,
+the construction there uses $c$ blocks of order $p$ and has rank
+$n-c$ and squared relative error $c(p-1)/(nd^2)$. The opening
+example is its transpose. Even when $b\nmid q$, the same block
+at exponent $q'=bt$ works here, since $2^q\mid2^{q'}$. We use
+this construction with identity padding and prove the matching
+obstruction at all smaller error levels in the range of
+Theorem~\ref{thm:first}.
+
+For $n=3,b=2,q=4$, \cite[Theorem~4b]{pull2} already gives
+$R(1/\sqrt{24})=2$. At the preceding squared grid level $m=1$,
+or $\epsilon=1/\sqrt{48}$, its lower bound gives $R\ge2$;
+Theorem~\ref{thm:first} gives $R=3$. In fact, for every $n\ge t+1$
+one has $nq/(b+q)\le n-1$, so even the unrelaxed bound
+\eqref{eq:old} cannot force full rank at positive error in that range.
+The distinction is between knowing the optimal rank at a given example
+and excluding that same rank at every smaller error.
+
+By the identity-block reduction of \cite[Corollary~3 and Section~3.3]{pull},
+the relative threshold transfers to any one fixed flattening of a
+product of shared indices. We make no assertion about attaining it
+on several cuts at once or about planar wire costs.
+
+\section{A determinant bound from the row errors}\label{sec:proof}
+
+We first give the argument formalized in Lean. It uses the usual
+multilinear expansion from \cite[Section~2]{atg} and
+\cite[Section~3.2]{pull}, but removes the denominator on unchanged
+rows and an odd factor on certain rows of cost one.
+
+Fix a feasible pair in \eqref{eq:model} and put
+\[
+ A=d(B-I_n),\qquad m_i=\sum_j A_{ij}^2,\qquad m=\sum_i m_i.
+\]
+Then $A$ is integral and $dZ=dI_n+A+dMK$. We can assume $m<d^2$,
+since otherwise the error is at least one. Under this assumption
+$dI_n+A$ is nonsingular: if $Av=-dv$ for $v\ne0$, rowwise
+Cauchy--Schwarz gives $d^2\norm v_2^2\le m\norm v_2^2$.
+
+\begin{lemma}\label{lem:div}
+Let $C,L$ be integral square matrices of order $n$.
+If $\rank(C+ML)\le n-k$, then $M^k\mid\det C$.
+\end{lemma}
+\begin{proof}
+Expand the determinant of $(C+ML)-ML$ by multilinearity in its rows.
+A term taking $s<k$ rows from $-ML$ vanishes: replacing $s$ rows
+can raise the rank by at most $s$. Every other term has a factor
+$M^k$.
+\end{proof}
+
+Divide each row $i$ with $m_i=0$ by $d$ in both $dI_n+A$ and $dZ$.
+The resulting matrices are $C$ and $C+ML$ for some integral $L$:
+on the divided rows the correction is $MK_i$, and on the remaining
+rows it is $dMK_i$. Both matrices are integral, $\det C\ne0$ and the
+second matrix has the same rank as $Z$. Lemma~\ref{lem:div} gives
+\begin{equation}\label{eq:div}
+  2^{qk}\mid\det C.
+\end{equation}
+In particular, unchanged rows have become unit rows without weakening
+the divisibility conclusion.
+
+\begin{lemma}\label{lem:rows}
+There is an integral matrix $X$ with $0\ne\det X$ divisible by $2^{qk}$
+whose rows $X_i$ satisfy
+\begin{equation}\label{eq:row}
+  \norm{X_i}_2^2\le d^{2m_i}+m_i .
+\end{equation}
+\end{lemma}
+\begin{proof}
+If $m_i=0$, keep the unit row of $C$. Otherwise
+\[
+  \norm{C_i}_2^2=d^2+2dA_{ii}+m_i .
+\]
+For $m_i=1$ the only exception to \eqref{eq:row} for $C_i$ is
+$A_{ii}=1$. Integrality then forces every other entry of $A_i$ to
+vanish. Divide this row of $C$ by $d+1$ to make it a unit row.
+Since $d+1$ is odd, this preserves \eqref{eq:div}.
+
+If $m_i\ge2$, keep the row. Indeed $A_{ii}\le A_{ii}^2\le m_i$,
+and for integers $s\ge2$ one has
+\[
+ d^2+2ds\le d^{2s}.
+\]
+At $s=2$ this follows from $d^2+4d\le4d^2\le d^4$.
+At the next step the left side increases by $2d$ and the right side
+at least doubles. This proves the row estimate. The only divisions
+after forming $C$ have been by odd integers, so the determinant remains
+nonzero and divisible by $2^{qk}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:all}]
+Assume $m<d^2$ as above. For $s\ge1$,
+\[
+ d^{2s}+s \le d^{2s}(1+s/d^2)\le d^{2s}\exp(s/d^2),
+\]
+and the same inequality holds at $s=0$. By Lemma~\ref{lem:rows}
+and Hadamard's determinant inequality,
+\begin{equation}\label{eq:final}
+ 2^{qk}\le|\det X|
+ \le\prod_i\norm{X_i}_2
+ \le d^m\exp\bigl(m/(2d^2)\bigr)<2^{bm+1}.
+\end{equation}
+In the last step we used $e^{1/2}<2$. The exponents are integers,
+so $qk\le bm$, whence $m\ge\lceil kq/b\rceil$. The assertion follows
+from $\norm{B-I_n}_F=\sqrt m/d$.
+\end{proof}
+
+\section{Attaining the first threshold}
+
+\begin{proof}[Proof of Theorem~\ref{thm:first}]
+Theorem~\ref{thm:all} with $k=1$ gives the lower bound. Deleting one
+diagonal entry gives error one with $K=0$. For the other construction
+use the block of \cite[Theorem~4b]{pull2} with $q'=bt$ on the first
+$t+1$ coordinates. Write $e_i$ for the coordinate
+vectors and set
+\[
+ Z=I_n-d^{-1}\sum_{i=1}^{t}e_i e_{i+1}^{\mathsf T}
+              -d^t e_{t+1}e_1^{\mathsf T}.
+\]
+The vector $(1,d,\ldots,d^t,0,\ldots,0)^{\mathsf T}$ is in the kernel.
+Deleting row and column $t+1$ leaves an upper triangular matrix with
+diagonal one, so $\rank Z=n-1$. Since $bt\ge q$, the last term
+is an integral multiple of $M$ and can be removed by the wrap.
+The remaining $t$ errors have magnitude $1/d$, as required.
+\end{proof}
+
+When $t\ge d^2$, Theorem~\ref{thm:all} and diagonal deletion give
+$E_1=1$ for every $n\ge1$, even if $n<t+1$.
+At the other extreme, $q\le b$ gives $E_1=1/d$ for all $n\ge2$:
+a single grid step suffices.
+
+\section{Two levels of the kernel}\label{sec:levels}
+
+We record an independent argument that gives an uncapped bound even
+if $B$ is singular. It settles the six-dimensional example without
+an enumeration and admits a direct formal proof.
+
+\begin{proposition}\label{prop:levels}
+For every $k$ one has $F_k\ge k$, and if $q>b$ then $F_k\ge2k$.
+In particular, if $t\le2$ and $n\ge k(t+1)$, then $F_k=kt$.
+\end{proposition}
+\begin{proof}
+Let $X$ have as columns $k$ integral vectors in the kernel of $dZ$
+which remain independent modulo two. Such vectors come from a right
+Smith basis of $dZ$. Write $x_i$ for row $i$ of $X$ and choose $k$
+rows independent modulo two. Since $dZ=dI_n+A+NK$, we have
+\[
+ \sum_j A_{ij}x_j\equiv-dx_i\pmod N .
+\]
+If $m_i=0$ then $M$ divides $x_i$ entrywise. Thus each chosen row
+costs at least one. If $m_i=1$, its only nonzero error is a sign in
+some column $j$, so $x_j\equiv\pm d x_i\pmod N$. This row of $X$ is
+even and lies outside the chosen rows. When $q>b$ it is not divisible
+by $M$, because $x_i$ has an odd entry. Hence $m_j\ge1$.
+Two different chosen rows of cost one cannot have the same target
+$j$: cancellation of $d$ would make the two rows equal modulo two.
+Each chosen row therefore costs at least two or has its own extra
+row of positive cost. This proves $m\ge2k$. Disjoint copies of the
+block in Theorem~\ref{thm:first} give the matching upper bounds.
+\end{proof}
+
+For $(n,b,q,k)=(6,2,3,2)$ this proves $F_2=4$, or $E_2=1/2$.
+The bound in Theorem~\ref{thm:all} permits $F_2=3$. That cost would
+require exactly three entries of $A$ equal to $\pm1$, giving
+$2^3\binom{36}{3}=57{,}120$ cases. The independent enumeration in
+the supplement is unnecessary for the proof.
+
+\section{Support components and equality}\label{sec:support}
+
+We now keep the full modulus $N=dM$ and work with
+\[
+ A=d(B-I_n),\qquad C=dI_n+A,\qquad dZ=C+NK,\qquad m=\norm A_F^2.
+\]
+The correction $K$ may couple different components of the support of
+$A$. The following lemma lets us count the available rank deficits
+separately on those components.
+
+For an integral square matrix $C$, let $h(C)$ be the number of its
+Smith factors divisible by $N$, counting every zero factor.
+
+\begin{lemma}\label{lem:smith}
+For $C$ of order $n$,
+\[
+ \min_{K\in\Z^{n\times n}}\rank(C+NK)=n-h(C).
+\]
+Moreover, $h$ is additive under direct sums.
+\end{lemma}
+\begin{proof}
+Consider the subspace of $\mathbb F_2^n$ given by
+\[
+ V(C)=\{x\bmod 2:x\in\Z^n,\ Cx\equiv0\pmod N\}.
+\]
+Its dimension is unchanged by unimodular row and column operations.
+In Smith form a diagonal entry not divisible by $N$ forces the
+corresponding coordinate of $x$ to be even, since $N$ is a power of
+two. The other coordinates are free. Thus $\dim V(C)=h(C)$, which
+also proves additivity.
+
+If $C+NK$ has nullity $r$, the last $r$ columns of a unimodular
+right change of basis putting it in Smith form lie in its kernel.
+Their reductions modulo two are independent and belong to $V(C)$,
+so $r\le h(C)$. Conversely, in Smith form for $C$ we can set every
+factor divisible by $N$ to zero by adding an integral multiple of
+$N$. Undoing the changes of basis gives a correction of the required
+form.
+\end{proof}
+
+Represent each nonzero $A_{ij}$ by $|A_{ij}|$ distinct arcs from $i$
+to $j$, each carrying the sign of $A_{ij}$. Keep loops and parallel
+arcs. Components are taken after forgetting the orientations.
+Simultaneously permuting rows and columns puts $A$ and $C$ in block
+diagonal form on these components. A vertex incident to no arc
+contributes the block $(d)$ to $C$, hence contributes nothing to $h(C)$.
+
+\begin{lemma}\label{lem:component-cost}
+Let $A'$ be the block of a component containing at least one arc,
+and suppose $C'=dI_v+A'$ is nonsingular, where $v$ is the order of
+the block. Put $m'=\norm{A'}_F^2$ and $h=h(C')$. Then $m'\ge ht$.
+Equality requires $h=1$ and the component to be a directed path of
+$t$ arcs, each of weight $1$ or $-1$.
+\end{lemma}
+\begin{proof}
+The number $e$ of arcs satisfies
+\[
+ v-1\le e=\sum_{i,j}|A'_{ij}|\le m'.
+\]
+We distinguish the two cases according as the underlying multigraph
+contains a cycle or is a tree.
+
+\smallskip\noindent
+\emph{The case $e\ge v$.}
+Expand $\det C'$ by permutations, expanding each entry further into
+its signed arcs and, on the diagonal, the summand $d$.
+Each term is specified by a collection of vertex-disjoint directed
+cycles, including possible loops. Vertices outside the cycles
+contribute $d$ apiece.
+
+The selected edges have even degree at every vertex when orientations
+are forgotten. Fix a spanning tree. An even edge set is determined
+by its edges outside the tree: the symmetric difference of two sets
+with the same restriction would be an even subgraph of a tree, hence
+empty. Keeping the edge labels distinguishes all choices of parallel
+arcs. There are therefore at most $2^{e-v+1}$ terms. The empty
+collection contributes $d^v$, and every other term has absolute value
+at most $d^{v-1}$. Thus
+\[
+ 0<|\det C'|
+ \le d^v+(2^{e-v+1}-1)d^{v-1}<2d^e.
+\]
+Indeed, for $s=e-v\ge0$ we have
+$1+(2^{s+1}-1)/d\le 2^s+1/2<2d^s$.
+Since $N^h$ divides $\det C'$, it follows that $(b+q)h\le be$.
+Now $b+q>bt$, so $m'>ht$ if $h>0$, and the same strict inequality
+holds if $h=0$ because the component contains an arc.
+
+\smallskip\noindent
+\emph{The case $e=v-1$.}
+The arcs form an oriented tree, so the nonzero entries of $A'$ are
+all $\pm1$ and $m'=v-1$. Consider the bipartite graph with a vertex
+for each row and each column of $C'$ and an edge for each nonzero
+entry. Contracting the $v$ diagonal edges gives the original tree.
+The bipartite graph is connected and has $2v-1$ edges on $2v$
+vertices, so it too is a tree.
+
+Every square submatrix has at most one nonzero term in its determinant:
+two different perfect matchings would give an alternating cycle.
+Thus each nonzero minor is $\pm d^j$ for some $j\ge0$, and in
+particular $\det C'=d^v$. The gcd of the minors of each order is
+therefore a power of $d$. This gcd is the product of the corresponding
+initial Smith factors, as is seen by taking Smith form: unimodular
+operations preserve the gcd by multilinearity and invertibility.
+Taking successive ratios shows that every Smith factor is a power
+of $d$.
+
+The smallest power of $d$ divisible by $N$ is $d^{t+1}$.
+Consequently $v\ge h(t+1)$, and for $h\ge1$ we have
+\[
+ m'=v-1\ge ht+h-1.
+\]
+For $h=0$ the cost is positive. Equality $m'=ht$ thus requires
+$h=1$ and $v=t+1$. The largest Smith factor then accounts for the
+whole determinant, so the minors of order $v-1$ have gcd one.
+As their nonzero absolute values are powers of $d$, one of these
+minors is $\pm1$. Its matching cannot use a diagonal edge and must
+therefore use all $v-1$ arcs. No two arcs have the same tail or
+the same head. A connected oriented tree with this property is a
+directed path.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:paths}]
+Suppose first that $C$ is nonsingular. By the two lemmas,
+\[
+ m\ge t\,h(C)\ge kt.
+\]
+This estimate uses no upper bound on $m$. If $m=kt$, then $h(C)=k$
+and each component containing an arc attains equality in
+Lemma~\ref{lem:component-cost}. Thus $A$ consists of $k$ disjoint
+signed paths of length $t$ and a possible zero block. In particular
+$n\ge k(t+1)$. Ordering the vertices along each path and choosing
+their signs successively makes every arc entry $-1$ by conjugation
+with a signed permutation matrix. Conversely, the construction in
+the proof of Theorem~\ref{thm:first} on $k$ disjoint blocks gives
+exactly these paths, with arbitrary signs and order obtained by
+undoing the conjugation.
+
+If $C$ is singular, take a unit vector $u$ in its kernel. Then
+$Au=-du$, so $m\ge d^2$. Equality forces $A$ to vanish on
+$u^\perp$, by computing its squared Frobenius norm in an orthonormal
+basis starting with $u$. Hence
+\[
+ A=-duu^{\mathsf T},\qquad \rank C=n-1,\qquad C^2=dC.
+\]
+For every integral vector $y$ in the real image of $C$ we have
+$dy=Cy\in C\Z^n$. In Smith coordinates this inclusion says that
+each nonzero Smith factor divides $d$. Since $N>d$, only the zero
+factor is counted, and $h(C)=1$. By Lemma~\ref{lem:smith} a singular
+$C$ at cost $d^2$ is therefore impossible for $k\ge2$.
+
+Together the two cases give $F_k\ge\min\{d^2,kt\}$. For $k\ge2$,
+equality requires $C$ nonsingular and hence $kt\le d^2$ and
+$n\ge k(t+1)$. Conversely these conditions suffice by the path
+construction. Since $\ceil{kq/b}\le kt$, equality in
+Theorem~\ref{thm:all} for $k\ge2$ holds if and only if
+\[
+ n\ge k(t+1),\qquad \ceil{kq/b}=kt\le d^2.
+\]
+For $k=1$ the bounds coincide. If $t\ge d^2$, diagonal deletion
+attains equality in every dimension; if $t<d^2$, equality holds
+exactly when $n\ge t+1$ by the nonsingular case.
+\end{proof}
+
+
+\begin{corollary}\label{cor:profile}
+For $0\le\epsilon<1/\sqrt n$, put
+$j=\lfloor d^2 n\epsilon^2/t\rfloor$. If $j(t+1)\le n$, then
+$R(\epsilon)=n-j$.
+\end{corollary}
+\begin{proof}
+Every feasible corrected matrix is nonsingular, so its rank deficit
+before correction is at most $j$ by Theorem~\ref{thm:paths}.
+Use $j$ disjoint paths and pad with the identity.
+\end{proof}
+
+\section{The first drop in smaller dimensions}\label{sec:small}
+
+Suppose throughout this section that $n\le t$. Write
+\[
+ r=q-b(n-1)\ge1,\qquad N=dM=2^r d^n.
+\]
+A singular lift below unit error now requires $\det C$ to be at least
+twice $\det(dI_n)$. This gives a region where deleting a diagonal entry
+is optimal. In the remaining region we give a finite formula, a shorter
+test in dimension two, and a sharp limit as $b$ grows.
+
+\subsection*{A finite formula and two exclusions}
+Call a square matrix $X$ connected if the graph on its indices, with an
+edge between distinct $i,j$ when $X_{ij}$ or $X_{ji}$ is nonzero, is
+connected. Write $\nu_2(j)$ for the exponent of $2$ in a positive integer
+$j$.
+
+\begin{proposition}\label{prop:small-finite}
+The value $F_1$ is the minimum of $d^2$ and the costs
+$m_X=\norm{X-dI_s}_F^2<d^2$ of the following matrices. For $2\le s\le n$,
+put $r_s=q-b(s-1)$. Take connected $X\in\Z^{s\times s}$ satisfying
+\begin{equation}\label{eq:small-cofactor}
+ \det X=jN,\qquad
+ \text{some cofactor of $X$ is nonzero modulo $2^{1+\nu_2(j)}$},
+\end{equation}
+where $j$ is a positive integer with
+$j2^{r_s}<(1+1/\sqrt{s})^s$.
+For $\beta=(j2^{r_s})^{1/s}$ the search may be restricted further to
+\[
+ \norm{X-\beta dI_s}_F^2
+      <\beta d^2\bigl(1-s(\beta-1)^2\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+Below unit error $\det C>0$, since $dI_n+xA$ stays nonsingular
+for $0\le x\le1$. The same argument applies to each principal block.
+A simultaneous permutation of rows and columns splits $C$ into its
+connected blocks. If $C$ admits a singular lift, a primitive integral
+kernel vector of that lift gives a null vector modulo $N$ with an odd
+coordinate. Its restriction to the block containing that coordinate
+still has this property. In Smith coordinates such a vector exists
+exactly when $N$ divides the largest Smith factor, since unimodular
+changes preserve nonvanishing modulo $2$. Thus that block alone admits
+a singular lift by Lemma~\ref{lem:smith}. A block of order one cannot
+qualify: its entry lies strictly between $0$ and $2d\le N$. Conversely,
+we can pad any qualifying block by $dI_{n-s}$ at no extra cost.
+
+For $X$ of order $s$ the product of the first $s-1$ Smith factors
+equals the gcd of its cofactors. When $\det X=jN$, the last Smith factor
+is divisible by $N$ precisely when this gcd has valuation at most
+$\nu_2(j)$. This proves \eqref{eq:small-cofactor}.
+
+Finally $\det X=(\beta d)^s$. The arithmetic--geometric mean inequality
+on the squared singular values gives $\norm X_F^2\ge s\beta^2d^2$.
+Consequently
+\begin{align*}
+ \beta m_X-\norm{X-\beta dI_s}_F^2
+  &=(\beta-1)(\norm X_F^2-s\beta d^2)\\
+  &\ge \beta s d^2(\beta-1)^2 .
+\end{align*}
+Since $m_X<d^2$, this proves both restrictions.
+\end{proof}
+
+The same norm estimate for the full matrix $C$, without any
+connectedness condition, gives
+\begin{equation}\label{eq:small-strip}
+ \begin{cases}
+ E_1=1,& 2^r\ge (1+1/\sqrt n)^n,\\
+ E_1>\sqrt n(2^{r/n}-1),& 2^r<(1+1/\sqrt n)^n.
+ \end{cases}
+\end{equation}
+Indeed, equality in the lower bound below unit error would require
+$C=2^{r/n}dI_n$. But $2^{r/n}$ would then be a rational root of
+$x^n-2^r$ strictly between $1$ and $2$.
+
+There is also an exclusion that uses integrality. A connected block
+$X$ has off-diagonal cost at least $s-1$, so
+$\operatorname{tr}(X-dI_s)\le m_X-s+1$ by $x\le x^2$ on $\Z$.
+Expanding $\norm X_F^2$ and applying the same lower estimate gives
+\[
+ (2d+1)m_X\ge 2d(s-1)+sd^2(2^{2r_s/s}-1).
+\]
+The right side decreases with real $s$ on $[1,n]$: its derivative is
+\[
+ 2d+d^2\left[2^{2r_s/s}
+       \left(1-\frac{2(q+b)\log 2}{s}\right)-1\right]<0
+\]
+since $(q+b)/s>b\ge1$ and $d\ge2$. Hence
+\begin{equation}\label{eq:small-discrete}
+ F_1\ge\min\left\{d^2,\,
+  \ceil{\frac{2d(n-1)+nd^2(2^{2r/n}-1)}{2d+1}}\right\}.
+\end{equation}
+
+\subsection*{Dimension two}
+For $n=2$ we have $q>b$, and \eqref{eq:small-strip} gives $E_1=1$
+when $q\ge b+2$. Only $q=b+1$ remains.
+
+\begin{theorem}\label{thm:small-two}
+Let $n=2$ and $q=b+1$. Then $E_1<1$ exactly when $b\ge2$.
+Moreover $F_1$ is the minimum of $d^2$ and the values
+\begin{equation}\label{eq:small-objective}
+ (T-d)^2+h^2-3d^2
+\end{equation}
+over integers $T,h$ satisfying
+\begin{align*}
+ |T-2\sqrt2\,d|&<4,\qquad 0\le h<\sqrt{20d},\\
+ 8&\nmid T^2+h^2,\qquad
+ T^2+h^2-8d^2\ \text{is a sum of two integer squares}.
+\end{align*}
+This requires $O(\sqrt d)$ tests for representation by two squares.
+\end{theorem}
+
+\begin{proof}
+The only possible positive determinant below unit error for a singular
+lift is $2d^2$, since $4d^2>(1+1/\sqrt2)^2d^2$. In this case the
+cofactor condition says that some entry is odd. Put
+\[
+ T=C_{11}+C_{22},\quad h=C_{12}-C_{21},\quad
+ x=C_{11}-C_{22},\quad y=C_{12}+C_{21}.
+\]
+Transposition permits $h\ge0$. We have
+$4\det C=T^2+h^2-x^2-y^2$, and expanding $\norm{C-dI_2}_F^2$
+gives \eqref{eq:small-objective} when $\det C=2d^2$.
+
+Given $x^2+y^2=T^2+h^2-8d^2$, reduction modulo $4$ lets us order
+$x,y$ so that $x\equiv T$ and $y\equiv h$ modulo $2$, yielding integral
+entries. If either $T$ or $h$ is odd, some entry is odd. Otherwise
+$x,y$ are also even. When $T^2+h^2\equiv4\pmod8$, each pair has one
+member $0$ and one $2$ modulo $4$; choose $x\not\equiv T\pmod4$.
+When $8\mid T^2+h^2$, both $T,h$ are $0$ or both are $2$ modulo $4$.
+Since $16\mid8d^2$, comparison modulo $16$ forces the same residues
+for $x,y$, making all entries even. This proves the parity condition.
+
+We next establish an upper bound that shortens the search. Write
+$\gamma=2(\sqrt2-1)^2$. We claim
+\begin{equation}\label{eq:small-cutoff}
+ F_1<\gamma d^2+7d.
+\end{equation}
+For $d=2$ this follows by deletion, which is optimal: if $m<4$ and
+$\det C=8$, then $16\le\norm C_F^2=8+4\operatorname{tr} A+m$ forces
+both diagonal increments to be one. At most one off-diagonal entry
+is nonzero, giving determinant $9$. For $d=4,8$ respectively, take
+\[
+ C=\begin{pmatrix}5&1\\-2&6\end{pmatrix},
+ \qquad C=\begin{pmatrix}11&2\\2&12\end{pmatrix}.
+\]
+The costs are $10$ and $33$, both below $d^2$.
+
+For $d\ge16$ put $T=\ceil{2\sqrt2\,d}$, $e=T\bmod 2$ and
+$\Delta=\lfloor T^2/4\rfloor-2d^2$. Choose an integer $u\ge0$
+minimizing $|z|$ for $z=\Delta-u(u+e)$, and set
+\[
+ C=\begin{pmatrix}
+ \lfloor T/2\rfloor-u & 1\\
+ z & \ceil{T/2}+u
+ \end{pmatrix}.
+\]
+This gives determinant $2d^2$ and an odd entry. If $k$ is the
+largest integer with $k(k+e)\le\Delta$, the gap to the next value is
+$2k+1+e$. Thus
+\[
+ |z|\le k+(1+e)/2\le\sqrt{\Delta+e^2/4}+1/2,
+ \qquad
+ |h|\le 3/2+\sqrt{\sqrt2\,d+1/4}.
+\]
+In particular $h^2<3d$ for $d\ge16$. As $0<T-2\sqrt2\,d<1$,
+the cost is less than
+$\gamma d^2+2(2\sqrt2-1)d+1+3d<\gamma d^2+7d<d^2$.
+This proves \eqref{eq:small-cutoff} and the criterion for $E_1<1$.
+
+Finally let $\delta=T-2\sqrt2\,d$ for a minimizer below unit error.
+Using $T^2+h^2\ge8d^2$ in \eqref{eq:small-objective} gives
+$F_1\ge\gamma d^2-2d\delta$, so $\delta>-7/2$. Expanding instead
+around $2\sqrt2\,d$ gives
+\[
+ 2(2\sqrt2-1)d\delta+\delta^2+h^2<7d.
+\]
+Hence $\delta<7/(2(2\sqrt2-1))$ and $h^2<14\sqrt2\,d<20d$.
+These are the asserted search bounds.
+\end{proof}
+
+For example, with $q=b+1$ the costs at $b=1,\ldots,5$ are
+$4,10,33,98,409$. The script \texttt{small\_dimension.py} checks these
+values both by Proposition~\ref{prop:small-finite} and by minimizing
+over rows for each modular null vector normalized to have first
+coordinate one. The count of two-square tests in
+Theorem~\ref{thm:small-two} does not include the cost of each test.
+
+\subsection*{The limiting boundary}
+The strict inequality in \eqref{eq:small-strip} need not allow an
+error below one at a given $b$, as the case $n=2$, $b=1$, $q=2$
+shows. It does allow one on all sufficiently fine grids when $n,r$
+are fixed.
+
+\begin{theorem}\label{thm:small-limit}
+Fix positive integers $n,r$ and put $q=b(n-1)+r$ and $\alpha=2^{r/n}$.
+Then
+\[
+ \lim_{b\to\infty}E_1(n;b,q)=\min\{1,\sqrt n(\alpha-1)\}.
+\]
+If $\sqrt n(\alpha-1)<1$, then
+\[
+ E_1(n;b,q)^2=n(\alpha-1)^2+O_{n,r}(d^{-1/2}).
+\]
+For $n=2$ in this range the remainder is $O(d^{-1})$.
+\end{theorem}
+
+\begin{proof}
+By \eqref{eq:small-strip} only $\sqrt n(\alpha-1)<1$ needs proof,
+and then $n\ge2$. The assertion for $n=2$ follows from
+\eqref{eq:small-cutoff}. In general we construct an integral matrix $C$
+with
+\begin{equation}\label{eq:small-target}
+ \det C=N,\qquad \rank_{\mathbb F_2}(C\bmod 2)=n-1,\qquad
+ C/d=\alpha I_n+O_{n,r}(d^{-1/4}).
+\end{equation}
+The rank condition supplies an odd cofactor, so $C$ admits a singular
+lift. For $Y=C/d-\alpha I_n$ the equality
+$\det(\alpha I_n+Y)=\alpha^n$ implies
+$\operatorname{tr}Y=O_{n,r}(\norm Y_F^2)$ by expansion at $Y=0$.
+Consequently
+\[
+ \norm{C/d-I_n}_F^2
+ =n(\alpha-1)^2+2(\alpha-1)\operatorname{tr}Y+\norm Y_F^2
+ =n(\alpha-1)^2+O_{n,r}(d^{-1/2}).
+\]
+
+We first approximate the scalar matrix while preserving its determinant.
+Set $a_1=\cdots=a_{n-1}=\alpha$, $a_n=\alpha^{1-n}$ and
+$\ell_i=a_{i+1}$ for $i<n$. Let $L$ be unit lower bidiagonal with
+$L_{i+1,i}=\ell_i$. Define a unit upper triangular matrix $V$ by its
+rows, starting at the bottom:
+\[
+ v_n=e_n^{\mathsf T},\qquad
+ v_i=e_i^{\mathsf T}-v_{i+1}/\ell_i\quad(i<n).
+\]
+The rows of $LV$ are $v_1,\ell_1 e_1^{\mathsf T},\ldots,
+\ell_{n-1}e_{n-1}^{\mathsf T}$. Subtracting
+$(v_1)_i/\ell_i$ times row $i+1$ from row one for each $i<n$
+amounts to multiplying on the left by a unit upper triangular matrix
+$U$. Since $(v_1)_n=(-1)^{n-1}/\prod_{i<n}\ell_i=(-1)^{n-1}a_1$,
+\[
+ ULV=\operatorname{diag}(a_1,\ldots,a_n)P
+\]
+for a signed cyclic permutation matrix $P$ of determinant one.
+
+Take $\lambda=2^{\lfloor(b-1)/4\rfloor}$ and $H=\lambda^3$.
+Round the strictly triangular entries of $U,L,V$ to the nearest
+multiples of $1/\lambda$, obtaining $U',L',V'$. Put
+\[
+ D=U'L'V'P^{-1}\operatorname{diag}(1,\ldots,1,2^r).
+\]
+The rounded factors still have determinant one, so $\det D=2^r$.
+Also $HD$ is integral and $D=\alpha I_n+O_{n,r}(\lambda^{-1})$,
+since only three fixed triangular factors were rounded.
+
+It remains to obtain the rank condition in \eqref{eq:small-target}.
+Choose unimodular integral $W$ so that $R=W(HD)$ is lower triangular
+with positive diagonal and $0\le R_{ij}<R_{jj}$ for $i>j$.
+This is row Hermite reduction, taking pivots from right to left.
+Then $R=L_0\operatorname{diag}(R_{11},\ldots,R_{nn})$, with $L_0$
+unit lower triangular and its entries bounded by one. The inverse of
+$L_0$ is a finite geometric sum in its strictly lower part. Hence
+$\norm{R^{-1}}_F=O_n(1)$ and
+$\norm{W^{-1}}_F=\norm{HD R^{-1}}_F=O_{n,r}(H)$.
+
+Let $J$ have ones immediately below the diagonal and zeros elsewhere.
+Set
+\[
+ C=dD+W^{-1}J,\qquad WC=(d/H)R+J.
+\]
+Since $d/H$ is an even integer, $C$ is integral and $WC$ reduces to
+$J$ modulo $2$. Adding $J$ leaves the diagonal of the lower triangular
+matrix $(d/H)R$ unchanged, so $\det C=\det(dD)=N$. Finally,
+$\lambda^{-1}+H/d=O(d^{-1/4})$, proving \eqref{eq:small-target}.
+\end{proof}
+
+\section{The second loss of rank}\label{sec:two-loss}
+
+Two disjoint paths cost $2t$ squared grid steps, and two diagonal
+deletions cost $2d^2$. We prove that the cheaper construction is optimal whenever
+there is room for it, even above unit error.
+
+\begin{theorem}\label{thm:second}
+For every $n\ge2$,
+\[
+ F_2\ge 2\min\{t,d^2\}.
+\]
+Equality holds if and only if $n\ge2(t+1)$ or $t\ge d^2$.
+When $t<d^2$, equality requires the error matrix $A$ to consist
+of two disjoint signed paths of length $t$ and a possible zero block.
+\end{theorem}
+
+Throughout this section $\log$ denotes the natural logarithm.
+By Lemmas~\ref{lem:smith} and~\ref{lem:component-cost}, a nonsingular
+$C$ with $h(C)\ge2$ costs at least $2t$. It remains to consider
+\begin{equation}\label{eq:second-case}
+ C=dI_n+A\text{ singular},\qquad h(C)\ge2,\qquad m<2d^2.
+\end{equation}
+The sum of the squared moduli of the eigenvalues of $A$, counted
+with algebraic multiplicity, is at most $m$ by Schur triangularization.
+Thus $-d$ is a simple eigenvalue. Choose primitive integral right
+and left kernel vectors $u,v$ of $C$, with $c=v^{\mathsf T}u>0$.
+Indeed $\ker C$ and $W=\operatorname{im} C=\ker v^{\mathsf T}$ are
+complementary by simplicity. Set $P=uv^{\mathsf T}/c$, the projection
+onto $\ker C$ along $W$. In orthonormal coordinates starting with
+$u/\norm u_2$, write
+\begin{equation}\label{eq:second-block}
+ A=\begin{pmatrix}-d&w\\0&R\end{pmatrix},
+ \qquad S=m-d^2=\norm w_2^2+\norm R_F^2.
+\end{equation}
+The lower block represents the map induced on the quotient by $\ker C$,
+so it is similar to $A|_W$.
+
+Let $g_1,g_2$ be the two largest monic invariant factors of $A|_W$
+over $\mathbb Q$, ordered by $g_2\mid g_1$ and padded with $1$ if
+necessary. Here we use the rational structure on $W$ given by
+$L=W\cap\Z^n$. Since $A$ preserves $L$, the invariant factors are
+integral by Gauss's lemma. In particular $g_1$ is the minimal
+polynomial of $R$, and $g_1(-d)\ne0$. Write $\nu$ for the exponent
+of $2$ in a nonzero integer and let $a$ be the largest such exponent
+among the nonzero Smith factors of $C$. There is just one zero factor,
+so
+\begin{equation}\label{eq:second-a}
+ a\ge b+q>bt.
+\end{equation}
+
+\begin{lemma}\label{lem:second-denominators}
+Under \eqref{eq:second-case},
+\[
+ a\le\nu(g_1(-d)),\qquad
+ a+\nu(c)\le\nu(g_1(-d)g_2(-d)).
+\]
+\end{lemma}
+\begin{proof}
+The finite group $G=L/CL$ maps onto $L/C\Z^n$, whose invariant
+factors are the nonzero Smith factors of $C$. The kernel is cyclic:
+\[
+ C\Z^n/CL\simeq\Z^n/(L+\Z u)\simeq\Z/c\Z,
+\]
+where the last isomorphism uses the surjection $v^{\mathsf T}$ onto
+$\Z$. Lift an element of order $2^a$ from the quotient. Its lift
+generates a cyclic subgroup of order divisible by $2^a$; adjoining
+a generator of the kernel gives a subgroup of order $2^a c$.
+The valuation of the order of a subgroup generated by $j$ elements
+is at most the sum of the $j$ largest Smith valuations of $C|_L$,
+padding by zeros. Indeed, in the $2$-primary part, the number of
+cyclic factors of order at least $2^i$ is the dimension of the
+subspace killed by $2$ in the image of multiplication by $2^{i-1}$.
+For the subgroup this dimension is at most $j$ and at most the
+corresponding dimension for $G$. Sum over $i\ge1$.
+
+To bound those sums for $j=1,2$, put $s=\dim W$ and take an
+integral basis of $L$. In the polynomial matrix $xI_s-A|_W$,
+each minor of order $s-j$ is divisible by the product of the
+smallest $s-j$ monic invariant factors, first over $\mathbb Q[x]$
+by Smith form and then over $\Z[x]$ by monicity. Evaluate at $-d$.
+Dividing the absolute determinant by the gcd of the minors shows
+that the product of the largest $j$ Smith factors of $C|_L$ divides
+$|\prod_{i=1}^j g_i(-d)|$. For $j\ge s$ this follows directly
+from the determinant. This proves both estimates.
+\end{proof}
+
+Write $g_1=x^\ell f_0$ with $f_0(0)\ne0$. We call the case
+\begin{equation}\label{eq:second-main}
+ \ell=0\quad\text{or}\quad
+ \bigl(\ell\ge1\text{ and }\nu(c)\le\nu((g_1/x)(-d))\bigr)
+\end{equation}
+the main case. Set
+\[
+ h=\deg g_1-1,\qquad \delta=S-h,\qquad
+ e=u/\norm u_2,\qquad Y=A+dee^{\mathsf T}.
+\]
+Thus $\norm Y_F^2=S$ and $Ye=0$. For $z\ge0$ put
+\[
+ \psi(z)=
+ \begin{cases}z&0\le z\le1,\\1+\log z&z>1,\end{cases}
+ \qquad \phi(z)=z-\psi(z).
+\]
+Both functions are nonnegative and nondecreasing.
+The next lemma counts how many squared singular values can exceed
+one by a given amount. It also controls the eigenvalues outside
+one cyclic subspace of largest dimension.
+
+\begin{lemma}\label{lem:second-polynomial}
+Assume \eqref{eq:second-main}. Let $\beta_i$ be the squared singular
+values of $Y$, and let $\mathcal D$ be the multiset of roots of
+$\det(xI-R)/g_1(x)$. Then
+\[
+ \sum_i\phi(\beta_i)\le\delta,\qquad
+ \sum_{\lambda\in\mathcal D}|\lambda|^2\le\delta.
+\]
+In particular $\delta\ge0$. If $\delta=0$ then $|f_0(0)|=1$.
+\end{lemma}
+\begin{proof}
+For a dense set of unit vectors $y$, the cyclic space spanned by
+$y,Ry,\ldots,R^h y$ has dimension $h+1$. Indeed, rational canonical
+form gives one such vector for $A|_W$, hence also for $R$ by
+similarity, and a corresponding maximal minor is a nonzero
+homogeneous polynomial in $y$. This space is invariant since
+$g_1(R)=0$. In an orthonormal basis starting with this space, write
+\[
+ R=\begin{pmatrix}T&*\\0&T'\end{pmatrix}.
+\]
+The minimal and characteristic polynomials of $T$ both equal $g_1$.
+Thus $T'$ has eigenvalue multiset $\mathcal D$, independent of $y$.
+Let $\tau_i$ be the squared singular values of $T$ in decreasing order.
+
+We claim that along a sequence of such vectors,
+\begin{equation}\label{eq:second-psi}
+ \liminf\sum_i\psi(\tau_i)\ge h-\log(1+\norm w_2^2/d^2).
+\end{equation}
+If $\ell=0$, then $|\det T|=|g_1(0)|\ge1$; use
+$\psi(z)\ge1+\log z$ for $z>0$ and sum over all $h+1$ terms.
+Otherwise put $p=g_1/x$. Since $g_1(A)=g_1(-d)P$ is integral
+and $u,v$ are primitive, $c\mid d p(-d)$. By
+\eqref{eq:second-main} and $d=2^b$, we obtain $c\mid p(-d)$.
+Thus
+\[
+ Q=p(A)-p(-d)P
+\]
+is integral in the original coordinates. It vanishes on $u$, has
+lower right block $p(R)\ne0$ by minimality, and satisfies $AQ=0$.
+By \eqref{eq:second-block} its upper right block is $wp(R)/d$.
+Writing $\norm{\cdot}_{\mathrm{op}}$ for the Euclidean operator norm,
+we have
+\[
+ 1\le\norm Q_{\mathrm{op}}
+ \le(1+\norm w_2^2/d^2)^{1/2}\norm{p(R)}_{\mathrm{op}}.
+\]
+Choose a sequence of the above cyclic unit vectors tending to a
+unit vector attaining $\norm{p(R)}_{\mathrm{op}}$. Since $g_1=xp$,
+the characteristic polynomial identity for the adjugate gives
+$p(T)=(-1)^h\operatorname{adj}(T)$. By singular value decomposition,
+\[
+ \norm{p(R)y}_2^2\le\norm{p(T)}_{\mathrm{op}}^2
+ =\prod_{i=1}^h\tau_i.
+\]
+The product is positive because $T$ is cyclic of nullity one;
+for $h=0$ it is the empty product. Applying
+$\psi(z)\ge1+\log z$ to these $h$ terms proves
+\eqref{eq:second-psi}.
+
+Since $\norm T_F^2\ge\sum_i\psi(\tau_i)$, Schur triangularization
+of $T'$ gives, along the same sequence,
+\[
+ \sum_{\lambda\in\mathcal D}|\lambda|^2
+ \le S-\norm w_2^2-\liminf\norm T_F^2
+ \le S-h=\delta.
+\]
+Let $\rho_i$ be the eigenvalues of $R^{\mathsf T}R$ in decreasing
+order. The singular values of a restriction do not exceed those
+of the original map term by term, so $\rho_i\ge\tau_i$ for
+$i\le h+1$. Apart from one zero, the $\beta_i$ in decreasing order
+are the eigenvalues of $R^{\mathsf T}R+w^{\mathsf T}w$ by
+\eqref{eq:second-block}. Thus $\beta_i\ge\rho_i$ and
+$\sum_i(\beta_i-\rho_i)=\norm w_2^2$, padding with zeros.
+All these quantities $\beta_i,\rho_i$ lie in $[0,S]\subset[0,d^2]$,
+where $\psi'\ge1/d^2$. Consequently
+\[
+ \sum_i\psi(\beta_i)
+ \ge\sum_i\psi(\rho_i)+\norm w_2^2/d^2
+ \ge h-\log(1+\norm w_2^2/d^2)+\norm w_2^2/d^2\ge h.
+\]
+Subtract from $\sum_i\beta_i=S$ to obtain the first assertion.
+If $\delta=0$, all $\beta_i\le1$, so $\norm R_{\mathrm{op}}\le1$.
+All roots of $f_0$ have modulus at most one, and their product
+has nonzero integral absolute value, proving the last assertion.
+\end{proof}
+
+Remove the factors $x$ and $x-1$ from $g_1$:
+\[
+ g_1=x^\ell(x-1)^z f,\qquad f(0)f(1)\ne0,
+ \qquad j=\deg f,\qquad T_f=\sum_{f(\lambda)=0}\lambda.
+\]
+Roots are counted with multiplicity. The factor $x-1$ contributes
+nothing to $\nu(g_1(-d))$. To bound $T_f$ we use the integrality
+of the rows of $A$ with positive diagonal entries.
+
+\begin{lemma}\label{lem:second-trace}
+In the main case, for $d\ge4$ and $\delta\ge1$,
+\[
+ T_f\le d+\delta+\frac43(4\delta+\log d)+\frac13.
+\]
+\end{lemma}
+\begin{proof}
+Write $\chi=1$ if $z>0$, and $\chi=0$ otherwise.
+The nonzero roots in $\mathcal D$ have product of absolute value
+at least one: divide the monic integral polynomial defining
+$\mathcal D$ by its full power of $x$. Hence their number is at
+most $\sum_{\lambda\in\mathcal D}|\lambda|^2\le\delta$ by the
+arithmetic--geometric mean inequality. Their sum has absolute
+value at most $\delta$ by Cauchy--Schwarz. Since the restriction
+$T$ in the previous proof is cyclic, its eigenspace at $1$ has
+dimension $\chi$, even if $z>1$. The block form with $T'$ thus gives
+\[
+ \dim\ker(A-I)\le\chi+\delta,\qquad
+ T_f\le d+\operatorname{tr}A+\delta-\chi.
+\]
+
+Put $J=\{i:A_{ii}\ge1\}$, $k'=|J|$, $s=\sum_{i\in J}A_{ii}$,
+and denote row restriction to $J$ by a subscript $J$. Let
+\[
+ E=(A-I)_J,\qquad x_0=\norm{e_J}_2^2,\qquad
+ y_0=\norm{Y_J}_F^2-k'.
+\]
+The rank of $E$ is at least $k'-\chi-\delta$ by the nullity bound.
+Since $Ae=-de$ and $Ye=0$, we have
+\[
+ \norm{Ee}_2^2=(d+1)^2x_0,\qquad
+ \norm E_F^2=y_0+d^2x_0-2(s-k').
+\]
+The product of the positive squared singular values of the integral
+matrix $E$ is at least one, by Cauchy--Binet applied to the maximal
+nonzero minors. Their sum is at least the rank plus
+$\phi(\norm{Ee}_2^2)$: sum $u-1-\log u\ge0$ over those values
+$u$, keeping the largest term in singular value order if
+$\norm{Ee}_2^2>1$. This also holds if $E=0$. Consequently
+\[
+ k'-\chi-\delta\le y_0-2(s-k')+\log d.
+\]
+Indeed, with $a_0=d^2/(d+1)^2$, the maximum of
+$a_0 u-\phi(u)$ over $u\ge0$ occurs at $1/(1-a_0)$ and equals
+$\log((d+1)^2/(2d+1))\le\log d$.
+
+The squared singular values of $Y_J$ do not exceed those of $Y$
+term by term. The tangent inequality for $\phi$ at $3/2$ reads
+\[
+ u-1\le 3\phi(u)+3\log(3/2)-1\qquad(u\ge0).
+\]
+Summing over $k'$ squared singular values, including zeros, and
+using Lemma~\ref{lem:second-polynomial} yields
+$y_0\le3\delta+(3\log(3/2)-1)k'$. Combining the two estimates
+and using $k'\le s$ gives
+\[
+ \bigl(2-3\log(3/2)\bigr)s\le 4\delta+\chi+\log d.
+\]
+Now $2-3\log(3/2)>3/4$, $\operatorname{tr}A\le s$ and
+$\chi\le1$. The claimed trace estimate follows.
+\end{proof}
+
+\begin{lemma}\label{lem:second-main-bound}
+Under \eqref{eq:second-main}, $S\ge t$.
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:second-polynomial}, $\delta$ is a nonnegative
+integer. If $\delta=0$ then $|f_0(0)|=1$, so
+$\nu(g_1(-d))=b\ell\le b(S+1)$. This also holds for $d=2$
+regardless of $\delta$: then $S\le3$ and the nonzero roots of
+$g_1$ have squared moduli summing to at most $3$. If their number
+is $i>0$, their product has absolute value at most
+$(3/i)^{i/2}<2$ for $1\le i\le3$, and $i\le3$ by integrality
+of the product and the arithmetic--geometric mean inequality.
+
+Suppose now $d\ge4$ and $\delta\ge1$. We show that
+\begin{equation}\label{eq:second-f}
+ \log\frac{|f(-d)|}{d^j}<\delta\log d+\log 2.
+\end{equation}
+The roots of $f$ satisfy $\sum|\lambda|^2\le S$ by Schur
+triangularization of $R$, so $j\le S$ by $|f(0)|\ge1$.
+For $d=4$, the inequality $|f(1)|\ge1$ gives
+$\sum|1-\lambda|^2\ge j$, whence $2T_f\le\sum|\lambda|^2\le S$.
+Pad the $j$ numbers $|1+\lambda/d|^2$ with $S-j$ ones. Their
+arithmetic mean is at most $1+1/d+1/d^2$, so
+\[
+ \frac{|f(-d)|^2}{d^{2j}}\le(21/16)^{15}<64,
+\]
+which proves \eqref{eq:second-f}.
+
+For $d\ge8$, apply $\log u\le u-1$ to $|1+\lambda/d|^2$
+and sum. Lemma~\ref{lem:second-trace} gives
+\[
+ \log\frac{|f(-d)|}{d^j}
+ \le\frac{T_f}{d}+\frac{S}{2d^2}
+ <\frac32+\frac{19\delta+4\log d+1}{3d}.
+\]
+The last expression decreases with $d$ and has slope
+$19/(3d)<\log d$ in $\delta$. At $d=8$, $\delta=1$, it is
+less than $2.7<\log16$, using $0.69<\log2<0.70$.
+This proves \eqref{eq:second-f} throughout the stated range.
+
+Since $\nu(f(-d))$ is integral, \eqref{eq:second-f} gives
+$\nu(f(-d))\le b(j+\delta)$. Hence in every case
+\[
+ bt<a\le\nu(g_1(-d))\le b(\deg g_1+\delta)=b(S+1)
+\]
+by \eqref{eq:second-a} and Lemma~\ref{lem:second-denominators}.
+It follows that $S\ge t$.
+\end{proof}
+\begin{lemma}\label{lem:second-estimates}
+With $r=\rank R$, one has
+\[
+ r\le S+2\log d,\qquad
+ \deg g_2\le 1+r/2,\qquad
+ \log|g_i(-d)|\le (\deg g_i)\log d+S/d\quad(i=1,2).
+\]
+If $x\nmid g_1$, then $\deg g_1\le S$.
+\end{lemma}
+\begin{proof}
+By \eqref{eq:second-block}, $\rank A=r+1$. Let
+$\sigma_0\ge\cdots\ge\sigma_r>0$ be its positive singular values.
+Their product is at least one: its square is the sum of the squares
+of the maximal nonzero minors by Cauchy--Binet. Since $\sigma_0\ge d$,
+\[
+ 0\le\sum_{i=0}^r\log\sigma_i^2
+ \le 2\log d+(\sigma_0^2-d^2)+\sum_{i=1}^r(\sigma_i^2-1)
+ =2\log d+S-r.
+\]
+Each nonconstant invariant factor of degree $j$ contributes at least
+$j-1$ to the rank in rational canonical form. Since $g_2\mid g_1$,
+this gives $r\ge2(\deg g_2-1)$.
+
+The nonzero roots $\lambda$ of $g_i$, with multiplicity, have
+product of absolute value at least one, by removing the factors of
+$x$ and using integrality. Their number is therefore at most
+$\sum_\lambda |\lambda|^2$ by the arithmetic--geometric mean
+inequality, and this sum is at most $\norm R_F^2\le S$ by Schur
+triangularization. This gives the last assertion for $g_1$. Also
+$\sum_\lambda|\lambda|\le S$ by Cauchy--Schwarz. The estimate
+for $\log|g_i(-d)|$ follows by using
+$|d+\lambda|\le d\exp(|\lambda|/d)$ on each root.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:second}]
+Suppose \eqref{eq:second-case} holds. In the main case,
+Lemma~\ref{lem:second-main-bound} gives $m\ge d^2+t$. In the
+remaining case $\nu(c)>\nu((g_1/x)(-d))=\nu(g_1(-d))-b$.
+Lemma~\ref{lem:second-denominators} then gives
+$a<b+\nu(g_2(-d))$. For $d\ge4$, Lemma~\ref{lem:second-estimates}
+yields
+\[
+ t<1+\deg g_2+\frac{S}{d\log d}
+ \le2+\frac S2+\log d+\frac{S}{d\log d}.
+\]
+Since $S<d^2$, we obtain
+\[
+ 2t<S+4+2\log d+\frac{2d}{\log d}<S+d^2=m.
+\]
+The last inequality holds at $d=4$ and persists because
+$4/d^2$, $(\log d)/d^2$ and $1/(d\log d)$ decrease for $d\ge4$.
+
+For $d=2$, we have $|f_0(0)|=1$ as shown in the proof of
+Lemma~\ref{lem:second-main-bound}. Write $g_2=x^{\ell_2}f_2$ with
+$f_2(0)\ne0$. Since $g_2\mid g_1$, we also have $|f_2(0)|=1$.
+Thus $bt<a\le b\ell$ and $a<b(1+\ell_2)$, giving
+$\ell\ge t+1$ and $\ell_2\ge t$. Rational canonical form gives
+$r\ge\ell+\ell_2-2\ge2t-1$, so Lemma~\ref{lem:second-estimates}
+implies $m\ge d^2+2t-1-2\log d>2t$.
+
+In particular a singular $C$ always costs at least
+$2\min\{t,d^2\}$ and costs strictly more than $2t$ when $t<d^2$.
+For nonsingular $C$, Lemmas~\ref{lem:smith} and~\ref{lem:component-cost}
+give $m\ge2t$, with equality only for the two stated paths.
+They require $n\ge2(t+1)$ and are attainable by the construction
+of Theorem~\ref{thm:first} on disjoint blocks. When $t\ge d^2$,
+two diagonal deletions attain $2d^2$ for every $n\ge2$.
+\end{proof}
+
+\section{A finite formula in all dimensions}\label{sec:frames}
+
+The dimension conditions for disjoint paths concern attainment of the
+lower bounds. When there are too few coordinates for those paths one
+can still eliminate both the unbounded lift and the rank constraint.
+This gives an exact finite recurrence for the cost, at the price of
+enumerating a large set of residue vectors.
+
+Write $G=(\Z/N\Z)^k$ and let $X$ range over $n$-tuples of rows
+$x_i\in G$ whose first $k$ rows are the coordinate vectors. The last
+$n-k$ rows need only range over multisets, listed in any fixed order.
+For each such $X$, put $D_0(0)=0$ and $D_0(y)=+\infty$ for $y\ne0$.
+Recursively set
+\begin{equation}\label{eq:rec}
+ D_j(y)=\min_{a\in\Z,\, |a|\le d}
+       \{D_{j-1}(y-a x_j)+a^2\},\qquad 1\le j\le n .
+\end{equation}
+
+\begin{proposition}\label{prop:frame}
+For all $1\le k\le n$,
+\[
+ F_k=\min_X\sum_{i=1}^n D_n(-d x_i).
+\]
+The minimum runs over $\binom{N^k+n-k-1}{n-k}$ multisets.
+\end{proposition}
+\begin{proof}
+A rank deficit of at least $k$ gives an integral kernel frame as in
+Proposition~\ref{prop:levels}. Reduce it modulo $N$. Some $k$ rows
+form a matrix of odd determinant. Permuting coordinates simultaneously
+and multiplying the frame on the right by the inverse of those rows
+modulo $N$ gives the required first $k$ rows. Permuting the remaining
+coordinates preserves cost. For a fixed frame the condition on row $i$
+of the error is precisely $\sum_j A_{ij}x_j=-dx_i$ in $G$.
+Its minimum squared cost is at most $d^2$, by taking $A_{ii}=-d$
+alone. Thus no entry of magnitude greater than $d$ is needed.
+Induction on $j$ in \eqref{eq:rec} minimizes the sum of squares for
+each prescribed partial sum. The rows can be chosen independently.
+
+Conversely choose integral representatives of $X$ with the first $k$
+rows exactly $I_k$. The minimizing rows give $C=dI_n+A$ with
+$CX\equiv0\pmod N$. If $J=[I_k\ 0]$, the integral matrix
+$C-(CX)J$ is congruent to $C$ modulo $N$ and annihilates $X$
+over the integers. It gives the required raw matrix after division
+by $d$. This argument also applies to singular $C$.
+\end{proof}
+
+For example, the recurrence gives $F_2(3;2,1)=9$, compared with
+$F_2(4;2,1)=2$. A witness for the former is
+\[
+ dZ=\begin{pmatrix}4&8&-2\\-2&-4&1\\-8&-16&4\end{pmatrix},
+ \qquad
+ A=\begin{pmatrix}0&0&-2\\-2&0&1\\0&0&0\end{pmatrix}.
+\]
+Here is a short proof of the lower bound for order three. Normalize
+a frame as above, with third row $(x,y)$ modulo eight, and write the
+first two rows of $A$ as $(u,v,a)$ and $(w,z,c)$. They satisfy
+\[
+ u+ax\equiv z+cy\equiv4,\qquad v+ay\equiv w+cx\equiv0\pmod8 .
+\]
+If $c$ is odd then $cu-aw\equiv4$; if $a$ is odd then
+$az-cv\equiv4$. In either case Cauchy--Schwarz gives
+\[
+ 16\le(a^2+c^2)(u^2+v^2+w^2+z^2).
+\]
+At cost at most eight the two factors must both equal four,
+impossible with an odd entry in the first pair. If $a,c$ are even,
+neither can be zero at this budget, since the corresponding diagonal
+entry would be $4$ modulo eight. Thus $a,c=\pm2$ and $u=v=w=z=0$.
+But then $ax\equiv4$ and $cx\equiv0$ are incompatible. The program
+\texttt{frame\_cost.py} independently checks this minimum by enumerating
+rank-one outer products modulo eight.
+
+\section{Verification and scope}\label{sec:verification}
+
+The accompanying Lean~4.34.1 development uses a pinned revision of
+Mathlib. It proves the stated bounds and characterizations for the
+real matrix model in \eqref{eq:model}. An \texttt{IsLeast} statement
+includes attainment as well as the lower bound. The table gives
+selected declarations in the \texttt{ATG} namespace.
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Result & Lean declaration\\
+\midrule
+Theorems~\ref{thm:first} and~\ref{thm:all} &
+ \texttt{first\_rank\_drop}, \texttt{rank\_loss\_bound}\\
+Theorem~\ref{thm:paths}, paths &
+ \texttt{signedPaths\_iff}, \texttt{path\_rigidity\_real}\\
+Theorem~\ref{thm:paths}, equality &
+ \texttt{first\_rank\_drop\_iff}, \texttt{path\_equality\_iff}\\
+Equality in Theorem~\ref{thm:all} & \texttt{determinant\_equality\_iff}\\
+Proposition~\ref{prop:levels} and the example &
+ \texttt{two\_levels\_bound}, \texttt{six\_exact}\\
+Corollary~\ref{cor:profile} & \texttt{inverse\_profile}\\
+Proposition~\ref{prop:small-finite} and \eqref{eq:small-discrete} &
+ \texttt{small\_search}, \texttt{small\_discrete}\\
+Theorem~\ref{thm:small-two} & \texttt{small\_two\_exact}\\
+Theorem~\ref{thm:small-limit} & \texttt{small\_limit}, \texttt{small\_rate\_capped}, \texttt{small\_two\_rate}\\
+Theorem~\ref{thm:second} & \texttt{second\_rank\_bound}, \texttt{second\_rank\_drop}\\
+Theorem~\ref{thm:second}, rigidity & \texttt{second\_rank\_paths\_iff}\\
+Proposition~\ref{prop:frame} and the example & \texttt{frame\_minimum}, \texttt{frame\_example}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Some proofs take a different route in Lean. For example, the formal
+proof of Theorem~\ref{thm:paths} works directly with the binary solution
+space in Lemma~\ref{lem:smith}. It uses a selected minor and Cramer's
+rule to bound its dimension. In Theorem~\ref{thm:small-limit}, successive
+halvings of dependent column sums modulo two give a bounded triangular
+perturbation in place of Hermite reduction. For Theorem~\ref{thm:second},
+a polynomial divided-difference identity gives the two divisibilities
+needed from Lemma~\ref{lem:second-denominators}.
+
+The supplement includes a statement and axiom audit and instructions
+for kernel replay. The proofs use only the standard axioms
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+The Python computations are independent checks, not premises of any
+formal result. Historical comparisons and claims in other papers are
+outside the verification.
+
+The finite formulas leave open a simpler expression for the costs
+when the optimal paths do not fit. For $k\ge3$ the argument for
+nonsingular $C$ does not decide whether singular $C$ can improve on
+both $k$ paths and $k$ deletions above unit error.
+
+\section*{Use of AI tools}
+OpenAI Codex, including GPT-6.3 Astra agents, assisted with literature
+searches, development and review of the mathematical arguments,
+programming, Lean formalization, and drafting and revising the manuscript.
+The author directed the work and takes responsibility for the manuscript.
+
+\section*{Data availability}
+The supplement contains the article source, Lean proofs, dependency
+manifest, theorem index, replay instructions, and three reproduction
+scripts with their outputs. No external data are needed.
+
+\def\bibliofont{\normalfont\normalsize}
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{feng}
+P.~Feng. \clink{2612.21913v1}{Arithmetic tensor geometry and the cost of
+sharing information}. Preprint, arXiv:2612.21913v1 (2026).
+
+\bibitem{hata}
+Hatakuwatsuki. \href{https://github.com/Hatakuwatsuki/lean-two-error-rank/tree/87c1bed5f1bc97c7a3e446f2c1b40e106a17e2b6}{Two-error rank bounds in Lean 4}.
+Lean source, revision \texttt{87c1bed} (2026).
+
+\bibitem{atg}
+OpenAI. \href{https://github.com/openai/math/tree/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Arithmetic-tensor-geometry-December-11-2026}{Arithmetic tensor geometry}.
+OpenAI Math Release, 11 December 2026 edition, preprint.
+
+\bibitem{pull}
+A.~R. Pullagurla. \dlink{10.5281/zenodo.25135691}{The minimum flattening
+rank under a small error and a 2-adically divisible error: exact values
+in an error window, the limiting law, and simultaneous attainment
+across cuts}. Preprint, 13 December 2026, doi:10.5281/zenodo.25135691.
+
+\bibitem{pull2}
+A.~R. Pullagurla. \dlink{10.5281/zenodo.25181257}{Two-error ordinary tensor
+rank of $D_h(n)$ and $\langle2,2,2\rangle$, composite-denominator
+simultaneous cuts, Dedekind $\mathcal O_K$ Steinitz obstructions, and
+Ring-MPC / modulo-ADC thresholds (computer-assisted)}.
+Preprint, 14 December 2026. \dlink{10.5281/zenodo.25181257}{doi:10.5281/zenodo.25181257}.
+
+\bibitem{huang}
+\href{https://github.com/huangliangmengdie/two-error-rank-bounds/tree/3ae9e7e28a8e79adeea21da1dea2c2b0605bc261}{Rank bounds with a norm error and a divisible error}.
+Preprint and Lean source, revision \texttt{3ae9e7e} (2026).
+
+\bibitem{smith}
+I.~W. Smith. \href{https://github.com/smithian/atg/blob/d3627dc4955962771de0aea29fcc85d95ea791c7/ATG/Tier3/TwoErrorMatrix.lean}{TwoErrorMatrix.lean}, in
+\emph{Crofton Tensor Geometry}. Lean source, revision \texttt{d3627dc} (2026).
+\end{thebibliography}
+\end{document}
+
