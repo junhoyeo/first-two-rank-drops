@@ -59,7 +59,7 @@ sources:
     id: https://doi.org/10.5281/zenodo.25181257
     type: paper
     location: Theorem 4b
-    relationship: background
+    relationship: adapts
     note: >-
       The block giving the path upper bound is adapted from this construction.
       The lower bounds and characterization of all equality residuals require
